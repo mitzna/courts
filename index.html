@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תיקים פתוחים</title>
+<meta name="claude:search" content="משחק קווסט בעברית על מערכת בתי המשפט בישראל. השחקן בוחר תיק, אזרחי (תביעת לשון הרע) או פלילי (שריפה בשדה), ומוביל אותו מבית משפט השלום, דרך בית משפט השלום, המחוזי והעליון תוך קבלת החלטות. מפה מצוירת של שלושה בתי משפט, טקסט מוקלד, רגעי פסק דין עם קול פטיש, ניקוד מוניטין ומחברת מושגים. תמונות של אולמות בתי המשפט, פטיש שופט, שער נעול לעליון, חותמות פסק דין, ובסוף כל תיק חידון אמריקאי. דומה למשחק הרפתקאות טקסטואלי לימודי באזרחות.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe8,#14110f);--wood:light-dark(#5a3420,#2b1b12);--panel:light-dark(#fffdf9,#201914);--ink:light-dark(#1d1612,#f1e9df);--mute:light-dark(#6b5d52,#b3a497);--acc:#c8102e;--ok:light-dark(#11734b,#4fd08f);--line:light-dark(#e1d8cc,#3a2c22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Suez One",Rubik,serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--wood);color:#f6ede3;padding:14px 16px 0}
+.top{max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(26px,6vw,40px)}
+.stats{display:flex;gap:8px;font-size:14px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.1);border-radius:10px;padding:6px 12px}
+.stat b{font-size:18px;display:block;line-height:1.1}
+.snd{background:rgba(255,255,255,.1);color:#f6ede3;border:0;border-radius:10px;padding:6px 12px;font-size:14px;min-height:44px}
+#map{display:block;width:100%;max-width:900px;margin:8px auto 0;height:auto}
+</style>
+<header>
+  <div class="top">
+    <h1 id="ttl">תיקים פתוחים</h1>
+    <div class="stats">
+      <div class="stat">מוניטין<b id="score">100</b></div>
+      <div class="stat">מושגים<b id="cnt">0</b></div>
+      <button class="snd" id="snd">קול: פועל</button>
+    </div>
+  </div>
+  <svg id="map" viewBox="0 0 900 190" aria-label="מפת בתי המשפט">
+    <path d="M800 150 Q 650 100 450 150 T 100 150" fill="none" stroke="#f6ede3" stroke-opacity=".35" stroke-width="4" stroke-dasharray="10 10"/>
+    <g id="b0" transform="translate(800 0)"></g>
+    <g id="b1" transform="translate(450 0)"></g>
+    <g id="b2" transform="translate(100 0)"></g>
+    <circle id="pawn" r="13" cx="800" cy="168" fill="#c8102e" stroke="#fff" stroke-width="3" style="transition:cx .8s ease"/>
+  </svg>
+</header>
+
+<style>
+main{max-width:760px;margin:auto;padding:22px 16px 40px}
+.where{font-size:14px;color:var(--mute);margin-bottom:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.who{font-weight:700;color:var(--acc);margin-bottom:4px}
+.say{margin:0 0 6px;white-space:pre-line;min-height:1.6em}
+.hint{font-size:13px;color:var(--mute)}
+.q{font-weight:700;margin:16px 0 10px}
+.ch{display:grid;gap:10px}
+.ch button{background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;text-align:start;transition:border-color .2s,transform .1s}
+.ch button:hover{border-color:var(--acc)}
+.ch button:active{transform:scale(.99)}
+.ch button.bad{border-color:var(--acc);opacity:.55}
+.ch button.good{border-color:var(--ok)}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;border-inline-start:5px solid;display:none}
+.fb.show{display:block}
+.fb.no{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.fb.yes{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.more{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.more h3{font-size:18px;margin-bottom:4px}
+.go{margin-top:16px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 22px;min-height:48px;font-weight:700}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.concept{margin-top:10px;font-size:15px}
+.concept b{color:var(--ok)}
+.fade{animation:in .4s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.verdict{text-align:center;padding:18px 0}
+.verdict h2{font-size:34px;color:var(--acc)}
+.wait{color:var(--mute);animation:pulse 1s ease infinite}
+@keyframes pulse{50%{opacity:.35}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
+.cases{display:grid;gap:12px}
+.case{background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:16px;text-align:start;min-height:48px}
+.case:hover{border-color:var(--acc)}
+.case h3{font-size:24px;margin-bottom:4px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;background:var(--acc);border-radius:6px;padding:1px 8px;margin-inline-end:6px}
+.tag.civ{background:#2e6f9e}
+.route{font-size:14px;color:var(--mute);margin-top:6px}
+.case.lock{opacity:.5;cursor:default;border-style:dashed}
+.done{font-size:13px;color:var(--ok);font-weight:700}
+.tab{display:inline-block;background:#d9b26f;color:#3a2416;border-radius:10px 10px 0 0;padding:5px 14px;font-size:14px;margin-inline-start:14px}
+.tab b{font-weight:700}
+.art{position:relative;margin:-20px -20px 16px;border-radius:16px 16px 0 0;overflow:hidden;aspect-ratio:600/230;background:#3a2416}
+.art img{display:block;width:100%;height:100%;object-fit:cover;animation:kb 18s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.08)}}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 40%,rgba(20,12,8,.55));pointer-events:none}
+.art.locked img{filter:brightness(.6)}
+.lockt{position:absolute;inset:0;display:grid;place-items:center;text-shadow:0 2px 12px rgba(0,0,0,.6);font:clamp(30px,7vw,48px)/1 "Suez One",serif;color:#fff;z-index:1;letter-spacing:.02em}
+.stamp{z-index:2}
+.stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-10deg);border:5px double var(--acc);color:var(--acc);background:rgba(255,253,249,.9);font:34px/1 "Suez One",serif;padding:10px 18px;border-radius:8px;white-space:nowrap;animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-10deg) scale(2.4);opacity:0}}
+.call{font:26px/1.2 "Suez One",serif;color:var(--acc);margin:6px 0}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.qq{font:22px/1.3 "Suez One",serif;margin:0 0 14px}
+</style>
+<main>
+  <div class="where" id="where"></div>
+  <div class="tab" id="tab" hidden></div><div class="card fade" id="card"></div>
+</main>
+
+<style>
+#book{max-width:760px;margin:0 auto 30px;padding:0 16px}
+#book h2{font-size:24px;margin-bottom:10px}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.term{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px}
+.term b{display:block}
+.term.locked{color:var(--mute);border-style:dashed}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:0 16px 24px}
+</style>
+<section id="book" hidden>
+  <h2>מחברת המשפטן</h2>
+  <div class="terms" id="terms"></div>
+</section>
+<footer>התיקים בדויים ונכתבו לצורכי למידה · אזרחות מעין-שחר</footer>
+
+<script>
+{
+const B=['בית משפט השלום','בית המשפט המחוזי','בית המשפט העליון'];
+const X=[800,450,100];
+
+const C={
+civil:{name:'התיק של נועה',kind:'אזרחי',sub:'תביעת לשון הרע על סרטון בטיקטוק',route:'שלום, ערעור למחוזי, בקשת רשות ערעור לעליון',path:[0,1,2],
+T:[
+ ['משפט אזרחי','סכסוך בין שני צדדים פרטיים. התובע דורש פיצוי או צו, ולא עונש.'],
+ ['בית משפט השלום','הערכאה הנמוכה. שופט אחד. תביעות אזרחיות עד 2.5 מיליון ש"ח ועבירות שעונשן עד 7 שנות מאסר.'],
+ ['אמת דיברתי','הגנה בחוק איסור לשון הרע: מה שפורסם היה אמת והיה בו עניין ציבורי.'],
+ ['מאזן הסתברויות','רף ההוכחה באזרחי: מספיק לשכנע שהגרסה שלך סבירה יותר.'],
+ ['ערעור בזכות','על פסק דין של ערכאה ראשונה מותר לערער פעם אחת בלי לבקש רשות.'],
+ ['ערכאת ערעור','לא שומעת את התיק מחדש. בודקת אם הערכאה הקודמת טעתה, בעיקר בחוק.'],
+ ['הרכב ודעת מיעוט','בערעור יושבים שלושה שופטים. שופט שלא מסכים עם הרוב כותב דעת מיעוט.'],
+ ['גלגול שלישי','ערעור לעליון אחרי שני דיונים קודמים אינו זכות. צריך לבקש רשות ערעור.'],
+ ['חשיבות כללית','העליון נותן רשות ערעור רק כשהתיק מעלה שאלה שחשובה לציבור כולו.'],
+ ['תקדים מחייב','הלכה של העליון מחייבת את כל בתי המשפט שמתחתיו (חוק יסוד: השפיטה).']
+],
+S:[
+ {b:0,img:'phone',who:'המספר',say:'נועה, תלמידת י"א, העלתה לטיקטוק סרטון על מסעדת "הגורן" שבמושב: "האוכל פה רקוב, אל תתקרבו".\nהסרטון הגיע ל-80 אלף צפיות. משה, בעל המסעדה, מגיש נגדה תביעה על לשון הרע: 300,000 ש"ח.\n\nאת/ה עורך/ת הדין של נועה. התיק בידיים שלך.',go:'לוקחים את התיק'},
+ {b:0,who:'מזכירות בית המשפט',say:'"שלום, לפני שפותחים תיק אני צריכה לדעת באיזה סוג תיק מדובר."',q:'איזה סוג תיק זה?',c:[
+   ['תיק פלילי, כי נועה עברה על החוק',0,'בתיק פלילי המדינה מאשימה אדם בעבירה. כאן אדם פרטי תובע אדם פרטי ודורש כסף.'],
+   ['תיק אזרחי, סכסוך בין שני אנשים פרטיים',1,'נכון. משה תובע את נועה ומבקש פיצוי. המדינה לא צד בסכסוך.']],
+  x:'במשפט אזרחי התובע הוא אדם, חברה או עמותה, והתוצאה היא פיצוי כספי או צו (למשל, להוריד את הסרטון). במשפט פלילי התובעת היא המדינה, והתוצאה יכולה להיות עונש, גם מאסר. לפעמים אותו מעשה מוביל לשני ההליכים במקביל. תראו את זה בתיק הפלילי.',t:[0]},
+ {b:0,who:'מזכירות בית המשפט',say:'"ולאיזה בית משפט נגיש את התביעה? סכום התביעה הוא 300,000 ש"ח."',q:'לאן הולך התיק?',c:[
+   ['בית משפט השלום',1,'נכון. 300 אלף ש"ח רחוקים מהתקרה של השלום.'],
+   ['בית המשפט המחוזי',0,'המחוזי דן כערכאה ראשונה רק בתביעות גדולות (מעל 2.5 מיליון ש"ח) ובעבירות חמורות.'],
+   ['בית המשפט העליון',0,'העליון כמעט לא שומע תיקים מתחילתם. הוא ערכאת ערעור, ובנוסף יושב כבג"ץ.']],
+  x:'החוק קובע איזה בית משפט מוסמך לדון בכל תיק. באזרחי הקובע הוא בעיקר סכום התביעה, ובפלילי העונש המרבי על העבירה. בישראל יש עשרות בתי משפט שלום, שישה בתי משפט מחוזיים ובית משפט עליון אחד, בירושלים. שלוש קומות, וכל אחת מפקחת על זו שמתחתיה.',t:[1]},
+ {b:0,img:'client',who:'נועה',say:'"אבל כתבתי את האמת! קיבלתי שם מנה עם ריח מוזר, וחברה שלי הקיאה אחר כך."',q:'על איזו הגנה נבנה את התיק?',c:[
+   ['חופש הביטוי מוחלט. מותר לכתוב הכול ברשת',0,'אין זכות מוחלטת. חופש הביטוי מתנגש כאן בזכות של משה לשם טוב.'],
+   ['"אמת דיברתי": מה שפורסם נכון, ויש בו עניין ציבורי',1,'נכון. זו הגנה שמופיעה בחוק איסור לשון הרע.'],
+   ['נועה בת 17, ולכן היא לא אחראית',0,'גיל 17 לא פוטר מאחריות על פרסום.']],
+  x:'זו התנגשות קלאסית בין שתי זכויות: חופש הביטוי של נועה מול הזכות של משה לשם טוב. חוק איסור לשון הרע מאזן ביניהן. הוא אוסר לפרסם דברים שמשפילים אדם או פוגעים בפרנסתו, אבל נותן הגנות למפרסם. "אמת דיברתי" דורשת שני תנאים יחד: שהדברים נכונים, ושיש לציבור עניין לדעת אותם. הגנה נוספת היא תום לב, למשל הבעת דעה כנה על שירות שקיבלת.',t:[2]},
+ {b:0,who:'השופטת (דנה בדן יחיד)',say:'"גברתי עורכת הדין, אם הלקוחה שלך טוענת שאמרה אמת, אני צריכה לראות הוכחות."',q:'איזו ראיה הכי חזקה?',c:[
+   ['הסרטון קיבל אלפי לייקים, כלומר אנשים מסכימים',0,'לייקים מראים פופולריות, לא אמת.'],
+   ['דוח פיקוח של משרד הבריאות שמצא ליקויי תברואה במטבח',1,'זו ראיה חיצונית ורשמית. השופטת רושמת לפניה.'],
+   ['עדות של מורה שנועה בחורה ישרה',0,'עדות אופי לא מוכיחה שמה שנכתב היה נכון.']],
+  x:'במשפט אזרחי רף ההוכחה הוא "מאזן הסתברויות": מספיק לשכנע את השופטת שהגרסה שלך סבירה יותר מהגרסה של הצד השני. ראיה טובה היא כזו שמוכיחה את העובדה עצמה, ולא רק את דעת הקהל או את האופי של מישהו. שימו לב: בפלילי הרף גבוה הרבה יותר. שם צריך להוכיח "מעבר לספק סביר".',t:[3]},
+ {b:0,v:1,who:'פסק הדין',say:'"הוכחו ליקויים במטבח, אך המילה \'רקוב\' והקריאה \'אל תתקרבו\' חרגו מהעובדות. התביעה מתקבלת חלקית. נועה תשלם למשה 40,000 ש"ח."\n\nנועה בוכה במסדרון. ההורים שלה שואלים מה עכשיו.',q:'מה הצעד הבא?',c:[
+   ['להגיש ערעור לבית המשפט המחוזי',1,'נכון. על פסק דין של השלום יש זכות לערער למחוזי.'],
+   ['לעתור לבג"ץ',0,'בג"ץ דן בעתירות נגד רשויות המדינה. זה סכסוך בין שני אנשים פרטיים.'],
+   ['לערער ישר לעליון',0,'אי אפשר לדלג על ערכאה. הערעור על השלום מוגש למחוזי.']],
+  x:'לכל מי שהפסיד בערכאה הראשונה יש זכות לערער פעם אחת, בלי לבקש אישור. זה חלק מהזכות להליך הוגן: גם שופטים טועים, וצריך מישהו שיבדוק אותם. גם משה היה יכול לערער, אם היה חושב שהפיצוי נמוך מדי. ובג"ץ? זה בית המשפט העליון בכובע אחר: שם אזרחים עותרים נגד הממשלה, הכנסת או רשות אחרת.',t:[4],next:1},
+ {b:1,who:'בית המשפט המחוזי',say:'נכנסים לאולם. מולך יושבים שלושה שופטים.\n"שמענו שאתם לא מרוצים מפסק הדין. במה טעה בית משפט השלום?"',q:'מה הטענה שלנו בערעור?',c:[
+   ['מצאנו עדה חדשה שלא הבאנו בפעם הקודמת',0,'ערכאת ערעור לא שומעת את התיק מחדש. ראיות חדשות מתקבלות רק במקרים חריגים.'],
+   ['השופטת טעתה בפירוש החוק: ביקורת צרכנית ברשת צריכה הגנה רחבה יותר',1,'נכון. כאן טוענים שהערכאה הקודמת טעתה, ולשם כך בדיוק קיים ערעור.'],
+   ['פשוט לא מסכימים עם התוצאה',0,'זה לא נימוק. צריך להצביע על טעות.']],
+  x:'השופטת בשלום שמעה את העדים, ראתה אותם מתרגשים או מגמגמים, והתרשמה מהם. לשופטי הערעור יש רק את הפרוטוקול הכתוב. לכן ערכאת ערעור כמעט לא משנה ממצאים עובדתיים, כמו "מי דובר אמת". היא מתערבת בעיקר כשיש טעות משפטית, בפירוש החוק או ביישום שלו. מכאן הכלל: בערעור לא מספרים את הסיפור מחדש, אלא מצביעים על הטעות.',t:[5]},
+ {b:1,v:1,who:'פסק הדין במחוזי',say:'"הערעור נדחה ברוב של שניים מול אחד."\n\nאבל השופטת השלישית כתבה: "ביקורת של צרכנים ברשת היא כלי חשוב בחברה דמוקרטית. הייתי מקבלת את הערעור."',q:'אפשר להמשיך לעליון?',c:[
+   ['כן, זו זכות. כל אחד יכול לערער לעליון',0,'זה כבר "גלגול שלישי": התיק נדון פעמיים. אין זכות אוטומטית.'],
+   ['רק אם העליון יסכים לתת "רשות ערעור"',1,'נכון. בגלגול שלישי צריך לבקש רשות, ורוב הבקשות נדחות.']],
+  x:'בערעור יושבים שלושה שופטים, וההחלטה מתקבלת ברוב. השופטת שלא הסכימה כתבה "דעת מיעוט". היא לא משנה את התוצאה, אבל יש לה משקל: לפעמים, שנים אחר כך, דעת מיעוט הופכת לדעת הרוב. ובנוגע לעליון: נועה כבר קיבלה שני דיונים, בשלום ובמחוזי. ערעור שלישי הוא לא זכות אלא בקשה.',t:[6,7],next:2},
+ {b:2,who:'השער לבית המשפט העליון',say:'השער נעול. כתוב עליו: "רשות ערעור תינתן רק כשמתעוררת שאלה בעלת חשיבות כללית."\n\nיש לך ניסיון אחד לנסח את הבקשה.',q:'איזה נימוק יפתח את השער?',c:[
+   ['40,000 ש"ח זה סכום כבד למשפחה של נועה',0,'בקשה נדחתה. נסיבות אישיות קשות לא הופכות תיק לעקרוני.'],
+   ['שופטת אחת במחוזי הסכימה איתנו',0,'בקשה נדחתה. דעת מיעוט לבדה לא מספיקה.'],
+   ['השאלה איך חל חוק לשון הרע על ביקורות ברשתות נוגעת למיליוני אזרחים, לא רק לנועה',1,'השער נפתח. זו שאלה שחשובה לציבור כולו.']],
+  x:'לעליון מגיעים אלפי תיקים בשנה, ויש בו רק 15 שופטים. אם הוא ישמע כל תיק בפעם השלישית, לא יישאר לו זמן לשאלות הגדולות. לכן הוא נותן רשות ערעור רק כשההכרעה תשפיע על הרבה אנשים מעבר לצדדים. כאן: כל מי שכותב ביקורת בגוגל, בטיקטוק או בקבוצת וואטסאפ.',t:[8]},
+ {b:2,v:1,who:'פסק הדין בעליון',say:'"מי שמפרסם ביקורת על עסק מתוך חוויה אישית ובתום לב זכאי להגנה, גם אם ניסח אותה בחריפות. הערעור מתקבל. הפיצוי מבוטל."\n\nנועה מחבקת אותך.',q:'מה המשמעות של פסק הדין הזה?',c:[
+   ['הוא חל רק על נועה ועל משה',0,'הצדדים הם נועה ומשה, אבל ההלכה חלה על כולם.'],
+   ['הוא תקדים מחייב לכל בתי המשפט בישראל',1,'נכון. מעכשיו כל שופט שלום ומחוזי שיקבל תיק דומה מחויב להלכה הזו.'],
+   ['הכנסת חייבת לשנות את החוק בעקבותיו',0,'הכנסת לא חייבת. היא רשאית לחוקק, אבל פסיקת העליון מחייבת את בתי המשפט גם בלי חקיקה.']],
+  x:'חוק יסוד: השפיטה קובע שהלכה שנפסקה בבית המשפט העליון מחייבת כל בית משפט אחר, חוץ מהעליון עצמו. כך נוצרת אחידות: מקרה דומה יוכרע באותו אופן בבאר שבע ובקריית שמונה. העליון רשאי לשנות בעתיד את ההלכה של עצמו. כך פסק דין בתיק פרטי אחד הופך לכלל שחל על כל המדינה.',t:[9],end:1}
+]},
+
+criminal:{name:'השריפה בשדה',kind:'פלילי',sub:'מדורה שיצאה משליטה, וכתב אישום על גרימת שריפה ברשלנות',route:'שלום, ערעור למחוזי, בקשת רשות ערעור לעליון',path:[0,1,2],
+T:[
+ ['משפט פלילי','המדינה מאשימה אדם בעבירה. העבירה נחשבת פגיעה בחברה כולה, ולא רק בנפגע.'],
+ ['העבירה קובעת את הערכאה','בפלילי העונש המרבי קובע מאיפה מתחילים: עד 7 שנות מאסר בשלום, מעל זה במחוזי.'],
+ ['יסוד נפשי','מה היה בראש של הנאשם: כוונה, מודעות או רשלנות. הוא קובע באיזו עבירה מדובר.'],
+ ['חזקת החפות','כל אדם חף מפשע עד שהוכחה אשמתו מעבר לספק סביר. ספק פועל לטובת הנאשם.'],
+ ['הכרעת דין וגזר דין','קודם מחליטים אם הנאשם אשם. רק אחר כך, בשלב נפרד, קובעים את העונש.'],
+ ['ערעור בזכות','על פסק הדין של הערכאה הראשונה מותר לערער פעם אחת. גם לנאשם וגם לפרקליטות.'],
+ ['גלגול שלישי','גם בפלילי, ערעור לעליון אחרי שלום ומחוזי אינו זכות. צריך לבקש רשות ערעור.'],
+ ['פלילי ואזרחי במקביל','אותו אירוע יכול להוביל גם להליך פלילי וגם לתביעה אזרחית, עם רף הוכחה שונה.']
+],
+S:[
+ {b:0,img:'fire',who:'המספר',say:'ליל קיץ במושב. יואב, בן 18, הדליק מדורה עם חברים ליד שדה החיטה של השכן, זיו. באמצע הלילה הרוח התחזקה. השדה ומחסן הציוד של זיו נשרפו. אף אחד לא נפגע.\n\nבטלפון של יואב המשטרה מצאה הודעה מלפני חודשיים: "הלוואי שכל השדה של זיו יישרף".\n\nאת/ה הסנגור/ית של יואב.',go:'לוקחים את התיק'},
+ {b:0,img:'letter',who:'המספר',say:'מגיע מכתב רשמי: "כתב אישום. המאשימה: ______ . הנאשם: יואב."',q:'מי המאשימה?',c:[
+   ['זיו, בעל השדה שנשרף',0,'זיו הוא הנפגע, לא המאשים. הוא יכול להגיש תביעה אזרחית נפרדת.'],
+   ['מדינת ישראל, באמצעות הפרקליטות',1,'נכון. בתיק פלילי המדינה היא התובעת.'],
+   ['השופט שיידון בתיק',0,'השופט חייב להיות ניטרלי. הוא לא מאשים אף אחד.']],
+  x:'עבירה נחשבת פגיעה בסדר הציבורי של כולנו, ולכן המדינה היא שמאשימה, ולא הנפגע. עבירות חמורות מגיעות לפרקליטות, וקלות יותר לתביעה המשטרתית. התביעה מחליטה אם להגיש כתב אישום ועל איזו עבירה. זיו לא מחליט, אבל הוא רשאי להגיש תביעה אזרחית משלו כדי לקבל פיצוי על השדה.',t:[0]},
+ {b:0,who:'הפרקליטה',say:'"בדקנו את ההודעה. היא נכתבה חודשיים לפני השריפה, ואין בה הוכחה שיואב התכוון לשרוף. לכן הוא לא מואשם בהצתה, אלא בגרימת שריפה ברשלנות. העונש המרבי: 3 שנות מאסר."',q:'באיזה בית משפט יתחיל המשפט?',c:[
+   ['בית משפט השלום',1,'נכון. השלום דן בעבירות שעונשן עד 7 שנות מאסר.'],
+   ['בית המשפט המחוזי, כי נשרף שדה שלם',0,'גודל הנזק לא קובע את הערכאה. מה שקובע הוא העונש המרבי על העבירה.'],
+   ['בית המשפט העליון',0,'העליון לא שומע משפטים פליליים מתחילתם. הוא ערכאת ערעור.']],
+  x:'בפלילי העונש המרבי על העבירה קובע מאיפה מתחילים. ושימו לב: אם הפרקליטות הייתה מאשימה את יואב בהצתה, עבירה של עד 15 שנות מאסר, התיק היה מתחיל במחוזי. אותו לילה, אותה שריפה, סעיף אחר בחוק, ולכן בית משפט אחר. ההחלטה על איזו עבירה להאשים משנה את כל המסלול.',t:[1]},
+ {b:0,img:'client',who:'יואב',say:'"הדלקנו את המדורה 30 מטר מהשדה, היו לנו דליים של מים, ובדקנו את התחזית. פתאום הגיע משב רוח חזק שאף אחד לא צפה."',q:'מה קו ההגנה המרכזי?',c:[
+   ['יואב בכלל לא היה שם באותו לילה',0,'יש תמונות של יואב ליד המדורה. גרסה שקרית תקרוס, והאמינות שלו תיפגע.'],
+   ['לא הייתה רשלנות: יואב נהג בזהירות סבירה, והרוח הייתה בלתי צפויה',1,'נכון. לא מכחישים מה קרה. נאבקים על השאלה אם יואב התרשל.'],
+   ['זה לא פשע כי אף אחד לא נפגע',0,'גם פגיעה ברכוש היא עבירה. שדה ומחסן נשרפו.']],
+  x:'לכל עבירה יש שני רכיבים. היסוד העובדתי: מה קרה בפועל (מדורה, אש, שדה שרוף). היסוד הנפשי: מה היה בראש של הנאשם. הצתה דורשת שהאדם רצה לשרוף או היה מודע לכך, ולכן הפרקליטות ויתרה עליה. רשלנות פירושה שהנאשם לא נהג כפי שאדם סביר היה נוהג במצב דומה. השאלה כאן: האם 30 מטר ודליים של מים הם מה שאדם סביר היה עושה?',t:[2]},
+ {b:0,who:'השופט בשלום',say:'הפרקליטה מקרינה תמונות של השדה השרוף. כולם באולם מסתכלים על יואב.\nהשופט: "לפני שנמשיך, אני רוצה שיהיה ברור לכולם מה צריך להוכיח כאן."',q:'מי צריך להוכיח מה?',c:[
+   ['יואב צריך להוכיח שהוא לא התרשל',0,'הפוך. הנאשם לא צריך להוכיח כלום. נטל ההוכחה על המדינה.'],
+   ['הפרקליטות צריכה להוכיח רשלנות מעבר לספק סביר',1,'נכון. אם נשאר ספק סביר, יואב יזוכה.'],
+   ['מספיק שהשופט יחשוב שסביר יותר שהוא אשם',0,'זה הרף של משפט אזרחי. בפלילי, כשחירות של אדם על הכף, הרף גבוה הרבה יותר.']],
+  x:'חזקת החפות היא מהיסודות של הליך הוגן: כל אדם חף מפשע עד שהוכחה אשמתו. המדינה חזקה, יש לה משטרה ופרקליטים. לכן היא זו שצריכה להוכיח, ברף גבוה במיוחד. ההיגיון: עדיף לזכות אשם מאשר להרשיע חף מפשע. השוו לתיק של נועה: שם הספיק מאזן הסתברויות, כי על הכף היה כסף, לא חירות.',t:[3]},
+ {b:0,v:1,who:'הכרעת הדין בשלום',say:'"מדורה ליד שדה יבש, בלילה של קיץ, עם רוח, היא חוסר זהירות. הנאשם הורשע בגרימת שריפה ברשלנות."\nבגזר הדין שניתן אחר כך: מאסר על תנאי וקנס.\n\nהמשפחה של יואב בהלם.',q:'מה הצעד הבא?',c:[
+   ['להגיש ערעור לבית המשפט המחוזי',1,'נכון. על פסק דין של השלום יש זכות לערער למחוזי.'],
+   ['לערער ישר לעליון',0,'אי אפשר לדלג על ערכאה. הערעור על השלום מוגש למחוזי.'],
+   ['לבקש רשות ערעור',0,'לא צריך רשות. זה הערעור הראשון, ולכן זו זכות.']],
+  x:'שני שלבים נפרדים: הכרעת הדין קובעת אם הנאשם אשם, וגזר הדין, שמגיע אחריה, קובע את העונש. על פסק הדין של הערכאה הראשונה יש ערעור אחד בזכות, בדיוק כמו בתיק של נועה. וגם המדינה רשאית לערער: על זיכוי, או על עונש שנראה לה קל מדי.',t:[4,5],next:1},
+ {b:1,who:'בית המשפט המחוזי',say:'שלושה שופטים. מולך יושבת גם הפרקליטה. מתברר שהפרקליטות הגישה ערעור משלה: לדעתה העונש קל מדי.\nאב בית הדין: "נתחיל בערעור שלכם. במה טעה בית משפט השלום?"',q:'מה הטיעון שלנו?',c:[
+   ['יואב מצטער מאוד ומתנדב היום במכבי האש',0,'חרטה חשובה, אבל היא שייכת לשאלת העונש. היא לא עונה על השאלה אם הייתה רשלנות.'],
+   ['השלום התעלם מחוות דעת של חזאי: משב הרוח היה חריג ואי אפשר היה לצפות אותו',1,'נכון. מצביעים על טעות בהכרעה עצמה.'],
+   ['השופט בשלום פשוט לא אהב את יואב',0,'טענה על משוא פנים בלי ראיות לא תעבור. צריך להצביע על טעות.']],
+  x:'ערכאת ערעור לא שומעת את התיק מחדש. היא בודקת אם הערכאה הקודמת טעתה, למשל אם התעלמה מראיה חשובה או פירשה את החוק לא נכון. חרטה, גיל צעיר ועבר נקי שייכים לשאלה אחרת: מה העונש. לכן בערעור על ההרשעה הם לא עוזרים, ובערעור של הפרקליטות על העונש הם דווקא יעזרו.'},
+ {b:1,v:1,who:'פסק הדין במחוזי',say:'"ערעור ההגנה נדחה פה אחד. ערעור הפרקליטות מתקבל: העונש מוחמר לשלושה חודשי עבודות שירות."\n\nיואב יוצא מהאולם בפנים חיוורות. המצב שלו עכשיו גרוע יותר מקודם.',q:'אפשר להמשיך לעליון?',c:[
+   ['כן, זו זכות. כל נאשם יכול לערער לעליון',0,'זה כבר "גלגול שלישי": התיק נדון פעמיים. אין זכות אוטומטית.'],
+   ['רק אם העליון יסכים לתת "רשות ערעור"',1,'נכון. גם בפלילי, בגלגול שלישי צריך לבקש רשות.']],
+  x:'ערעור הוא סיכון: גם הצד השני רשאי לערער, והתוצאה יכולה להחמיר. עכשיו יואב קיבל שני דיונים, בשלום ובמחוזי. ערעור שלישי הוא לא זכות אלא בקשה, בדיוק כמו בתיק של נועה. הכלל זהה באזרחי ובפלילי.',t:[6],next:2},
+ {b:2,who:'השער לבית המשפט העליון',say:'השער נעול. כתוב עליו: "רשות ערעור תינתן רק כשמתעוררת שאלה בעלת חשיבות כללית."\n\nיש לך ניסיון אחד לנסח את הבקשה.',q:'איזה נימוק יפתח את השער?',c:[
+   ['העונש הוחמר, וזה לא הוגן כלפי נער בן 18',0,'בקשה נדחתה. טענה על העונש בתיק אחד היא לא שאלה עקרונית.'],
+   ['יואב נער טוב שמעולם לא הסתבך',0,'בקשה נדחתה. נסיבות אישיות לא הופכות תיק לעקרוני.'],
+   ['מתי מדורה בשטח פתוח הופכת לרשלנות פלילית? השאלה נוגעת לכל מי שמדליק מדורה בל"ג בעומר',1,'השער נפתח. זו שאלה שחשובה לציבור כולו.']],
+  x:'לעליון מגיעים אלפי תיקים בשנה, ויש בו רק 15 שופטים. אם הוא ישמע כל תיק בפעם השלישית, לא יישאר לו זמן לשאלות הגדולות. לכן הוא נותן רשות ערעור רק כשההכרעה תשפיע על הרבה אנשים מעבר לצדדים. כאן: מאות אלפי ישראלים שמדליקים מדורות כל שנה.'},
+ {b:2,v:1,who:'פסק הדין בעליון',say:'"ברוב של שניים מול אחד: מי שנקט אמצעי זהירות סבירים לא יורשע ברשלנות רק משום שהרוח הפתיעה. הערעור מתקבל. הנאשם מזוכה."\n\nיואב יוצא מהאולם. בחוץ מחכה לו זיו, עם עורך דין משלו.',q:'מה זיו עדיין יכול לעשות?',c:[
+   ['כלום. יואב זוכה ולכן התיק סגור לגמרי',0,'התיק הפלילי נסגר. ההליך האזרחי הוא הליך נפרד.'],
+   ['להגיש נגד יואב תביעה אזרחית על הנזק לשדה',1,'נכון. זה הליך נפרד, עם רף הוכחה נמוך יותר.'],
+   ['לערער בעצמו לבג"ץ נגד הזיכוי',0,'הנפגע אינו צד בהליך הפלילי, ובג"ץ אינו ערכאת ערעור על פסקי דין.']],
+  x:'אותו לילה יכול להוביל לשני משפטים. הפלילי (המדינה נגד יואב) שואל אם מגיע לו עונש. האזרחי (זיו נגד יואב) שואל אם עליו לפצות. כיוון שבאזרחי מספיק מאזן הסתברויות, אפשר לזכות בפלילי ולהפסיד באזרחי. ופסק הדין של העליון כאן הוא תקדים מחייב: מעכשיו כל בתי המשפט ישפטו מדורות לפי הכלל הזה.',t:[7],end:1}
+]}
+};
+
+const NUM={civil:['ת"א','ע"א','רע"א'],criminal:['ת"פ','ע"פ','רע"פ']};
+const NUMF={civil:['תביעה אזרחית','ערעור אזרחי','בקשת רשות ערעור אזרחי'],criminal:['תיק פלילי','ערעור פלילי','בקשת רשות ערעור פלילי']};
+const CN={civil:'4512-07-26',criminal:'8830-08-26'};
+const STAMP={civil:['התקבלה חלקית','נדחה','התקבל'],criminal:['הורשע','נדחה','זוכה']};
+
+const POS={court1:'center 40%',court3:'center 35%',supreme:'center 58%',gate:'center 62%',gavel:'center 50%',desk:'center 40%',letter:'center 50%',office:'center 45%',lawyer:'center 40%',phone:'center 45%',fire:'center 55%'};
+function art(s,st,force){
+  const C3=['court1','court3','supreme'];
+  let k=force||(st?C3[s.b]:s.img==='client'?(K==='civil'?'lawyer':'office'):s.img||(s.who.includes('מזכירות')?'desk':s.who.startsWith('השער')?'gate':C3[s.b]));
+  return `<div class="art ${k==='gate'?'locked':''}"><img src="${k}.jpg" alt="" style="object-position:${POS[k]}">${k==='gate'?'<div class="lockt">השער נעול</div>':''}${st?`<div class="stamp">${STAMP[K][s.b]}</div>`:''}</div>`;
+}
+function tab(b){
+  const t=$('tab');if(b<0){t.hidden=true;return}
+  t.hidden=false;t.innerHTML=`תיק <b>${NUM[K][b]} ${CN[K]}</b> · ${NUMF[K][b]}`;
+}
+
+const QZ={
+civil:[
+ ['בתביעה אזרחית, מי התובע?',['אדם או גוף פרטי','המדינה','השופט','המשטרה'],'באזרחי הצדדים הם פרטיים. המדינה מאשימה רק בהליך פלילי.'],
+ ['עד איזה סכום דן בית משפט השלום בתביעות אזרחיות?',['2.5 מיליון ש"ח','500 אלף ש"ח','10 מיליון ש"ח','אין תקרה'],'מעל 2.5 מיליון ש"ח התביעה מתחילה במחוזי.'],
+ ['מה נדרש בהגנת "אמת דיברתי"?',['שהפרסום נכון ושיש בו עניין ציבורי','רק שהפרסום נכון','שהמפרסם צעיר מ-18','שהפרסום נעשה ברשת'],'שני התנאים יחד. אמת שאין לציבור עניין בה לא מוגנת.'],
+ ['מהו רף ההוכחה במשפט אזרחי?',['מאזן הסתברויות','מעבר לספק סביר','הודאה של הנתבע','החלטה פה אחד'],'מספיק לשכנע שהגרסה שלך סבירה יותר. מעבר לספק סביר הוא הרף בפלילי.'],
+ ['מה התפקיד העיקרי של ערכאת ערעור?',['לבדוק אם הערכאה הקודמת טעתה','לשמוע את כל העדים מחדש','לחוקק חוק חדש','לקבוע מי יהיה השופט'],'היא עובדת מהפרוטוקול ומתערבת בעיקר בטעויות משפטיות.'],
+ ['מתי ייתן העליון רשות ערעור בגלגול שלישי?',['כשהתיק מעלה שאלה בעלת חשיבות כללית','כשסכום התביעה גבוה','כשהייתה דעת מיעוט','תמיד, לפי בקשה'],'הרשות שמורה לשאלות שחשובות לציבור מעבר לצדדים.'],
+ ['מה המשמעות של תקדים מחייב?',['הלכת העליון מחייבת את כל בתי המשפט שמתחתיו','פסק הדין חל רק על הצדדים','הכנסת חייבת לשנות את החוק','השלום יכול להתעלם ממנו'],'כך קובע חוק יסוד: השפיטה. העליון עצמו רשאי לשנות את ההלכה.']
+],
+criminal:[
+ ['מי מגיש כתב אישום בעבירה חמורה?',['המדינה, באמצעות הפרקליטות','הנפגע','השופט','הכנסת'],'עבירה נחשבת פגיעה בחברה כולה, ולכן המדינה מאשימה.'],
+ ['מה קובע אם תיק פלילי מתחיל בשלום או במחוזי?',['העונש המרבי על העבירה','גודל הנזק','גיל הנאשם','מספר העדים'],'עד 7 שנות מאסר בשלום, מעל זה במחוזי.'],
+ ['מהו יסוד נפשי?',['מה היה בראש של הנאשם: כוונה, מודעות או רשלנות','הנזק שנגרם לנפגע','מצבו הנפשי של השופט','העדות של הנאשם'],'הוא שמבדיל, למשל, בין הצתה לבין גרימת שריפה ברשלנות.'],
+ ['מהו רף ההוכחה בפלילי?',['מעבר לספק סביר','מאזן הסתברויות','מספיק חשד סביר','רוב השופטים'],'אם נשאר ספק סביר, הנאשם מזוכה. זו חזקת החפות.'],
+ ['מה ההבדל בין הכרעת דין לגזר דין?',['הכרעת הדין קובעת אם הנאשם אשם, וגזר הדין קובע את העונש','אין הבדל','גזר הדין ניתן לפני הכרעת הדין','הכרעת הדין ניתנת רק בעליון'],'שני שלבים נפרדים. חרטה ונסיבות אישיות שייכות לשלב העונש.'],
+ ['מי רשאי לערער על פסק דין פלילי?',['גם הנאשם וגם הפרקליטות','רק הנאשם','רק הנפגע','רק הפרקליטות'],'בתיק של יואב הפרקליטות ערערה על העונש והצליחה להחמיר אותו.'],
+ ['נאשם זוכה בפלילי. האם הנפגע יכול עדיין לתבוע אותו?',['כן, בתביעה אזרחית נפרדת','לא, הזיכוי סוגר הכול','רק בבג"ץ','רק אם הפרקליטות מסכימה'],'שני הליכים נפרדים, עם רף הוכחה שונה.']
+]};
+let qi=0,qok=0,qs=[];
+function quiz(){
+  qi=0;qok=0;
+  qs=QZ[K].map(([q,o,x])=>({q,x,o:o.map((t,k)=>({t,ok:k===0})).sort(()=>Math.random()-.5)}));
+  tab(-1);$('where').textContent='חידון סיכום';qshow();
+}
+function qshow(){
+  const q=qs[qi];locked=false;
+  $('card').innerHTML=`<div class="who">חידון סיכום · שאלה ${qi+1} מתוך ${qs.length}</div><div class="bar"><i style="width:${qi/qs.length*100}%"></i></div><p class="qq">${q.q}</p><div class="ch">${q.o.map((o,k)=>`<button data-qa="${k}">${o.t}</button>`).join('')}</div><div class="fb" id="fb"></div>`;
+  bounce();
+}
+
+let K=null,i=0,score=100,got=new Set(),locked=false,typing=null,sound=true;
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let done={};try{done=JSON.parse(localStorage.getItem('cq-done')||'{}')}catch(e){}
+
+let ac=null;
+function knock(n){
+  if(!sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  for(let k=0;k<n;k++){const t=ac.currentTime+k*.28,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(55,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}}catch(e){}
+}
+function blip(ok){
+  if(!sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+  if(ok){o.frequency.setValueAtTime(520,t);o.frequency.setValueAtTime(780,t+.09)}else{o.frequency.setValueAtTime(220,t);o.frequency.setValueAtTime(160,t+.1)}
+  g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26)}catch(e){}
+}
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent='קול: '+(sound?'פועל':'כבוי')};
+
+function bld(n,st){
+  const c=st==='on'?'#c8102e':'#f6ede3',o=st==='on'?1:st==='skip'?.18:.55,w=[70,90,110][n],cols=[3,4,5][n];
+  let s='';for(let k=0;k<cols;k++){const x=-w/2+8+k*((w-16)/(cols-1));s+=`<rect x="${x-3}" y="62" width="6" height="58" fill="${c}"/>`}
+  return `<g opacity="${o}"><path d="M${-w/2-6} 58 L0 ${30-n*6} L${w/2+6} 58Z" fill="${c}"/>${s}<rect x="${-w/2-8}" y="120" width="${w+16}" height="8" fill="${c}"/><text y="150" text-anchor="middle" fill="#f6ede3" font-size="17" font-family="Rubik">${B[n]}</text></g>`;
+}
+function map(b){
+  const p=K?C[K].path:[0,1,2];
+  for(let n=0;n<3;n++)$('b'+n).innerHTML=bld(n,b===n?'on':p.includes(n)?'off':'skip');
+  $('pawn').setAttribute('cx',X[b<0?0:b]);$('pawn').style.opacity=b<0?0:1;
+}
+
+function terms(){
+  if(!K){$('book').hidden=true;return}
+  const T=C[K].T;$('book').hidden=false;
+  $('terms').innerHTML=T.map((t,k)=>got.has(k)?`<div class="term"><b>${t[0]}</b>${t[1]}</div>`:`<div class="term locked"><b>???</b>ייפתח בהמשך התיק</div>`).join('');
+  $('cnt').textContent=got.size+'/'+T.length;$('score').textContent=score;
+}
+
+function type(el,text,cb){
+  if(reduce){el.textContent=text;cb();return}
+  let k=0;el.textContent='';
+  typing={fin(){clearInterval(id);el.textContent=text;typing=null;cb()}};
+  const id=setInterval(()=>{k+=2;el.textContent=text.slice(0,k);if(k>=text.length)typing.fin()},18);
+}
+
+function bounce(){const c=$('card');c.classList.remove('fade');void c.offsetWidth;c.classList.add('fade')}
+
+function menu(){
+  K=null;map(-1);tab(-1);terms();$('ttl').textContent='תיקים פתוחים';$('where').textContent='בחירת תיק';$('cnt').textContent='0';$('score').textContent='100';
+  const cs=Object.entries(C).map(([k,c])=>`<button class="case" data-c="${k}"><span class="tag ${c.kind==='אזרחי'?'civ':''}">${c.kind}</span>${done[k]?'<span class="done">נסגר: '+done[k]+' מוניטין</span>':''}<h3>${c.name}</h3>${c.sub}<div class="route">מסלול: ${c.route}</div></button>`).join('');
+  $('card').innerHTML=`<div class="who">משרד עורכי הדין שלך</div><p class="say">על השולחן מחכים שני תיקים. כל אחד עובר מסלול אחר במערכת בתי המשפט. מומלץ לשחק בשניהם ולהשוות.</p><div class="cases">${cs}</div>`;
+  bounce();
+}
+
+function start(k){K=k;i=0;score=100;got=new Set();$('ttl').textContent=C[k].name;terms();show()}
+
+function show(){
+  const s=C[K].S[i];map(s.b);tab(s.b);locked=false;
+  $('where').textContent=B[s.b];
+  const card=$('card');bounce();
+  const body=()=>{
+    card.innerHTML=`${art(s,s.v)}<div class="who">${s.who}</div><p class="say" id="say"></p><div class="hint" id="hint">${reduce?'':'הקשה על הכרטיס מציגה את כל הטקסט'}</div><div id="rest"></div>`;
+    type($('say'),s.say,()=>{
+      const h=$('hint');if(h)h.remove();
+      $('rest').innerHTML=s.c?`<div class="q">${s.q}</div><div class="ch">`+s.c.map((c,k)=>`<button data-k="${k}">${c[0]}</button>`).join('')+`</div><div class="fb" id="fb"></div>`:`<button class="go" id="go">${s.go}</button>`;
+      if(!s.c)$('go').onclick=()=>{i++;show()};
+    });
+  };
+  if(s.v&&!reduce){
+    card.innerHTML=`${art(s,0,'gavel')}<div class="verdict"><p class="call">קום, בית המשפט!</p><p class="wait">השופטים חוזרים לאולם...</p></div>`;
+    setTimeout(()=>{knock(3);setTimeout(body,900)},1500);
+  }else body();
+}
+
+function finish(){
+  tab(-1);const r=score>=110?'שופט/ת עליון/ה לעתיד':score>=80?'עורך/ת דין מבטיח/ה':'מתמחה בדרך';
+  done[K]=score;try{localStorage.setItem('cq-done',JSON.stringify(done))}catch(e){}
+  const other=Object.keys(C).find(k=>k!==K);
+  const p=C[K].path.map(n=>B[n]).join(', ואז ');
+  $('where').textContent='התיק נסגר';
+  $('card').innerHTML=`<h2 style="font-size:32px;margin-bottom:8px">התיק נסגר</h2>
+  <p class="say">המסלול של התיק: ${p}.\nחידון: <b>${qok} מתוך ${qs.length}</b> (כל תשובה נכונה הוסיפה 5 מוניטין).
+מוניטין סופי: <b>${score}</b>. הדרגה שלך: <b>${r}</b>.</p>
+  <div class="more"><h3>אתגר השוואה</h3>${done[other]!==undefined?'שיחקת בשני התיקים. המסלול זהה, אבל מה שונה? חשבו על מי התובע, מה רף ההוכחה, ומה התוצאה האפשרית: פיצוי או עונש.':'עכשיו נסו את התיק "'+C[other].name+'". שני התיקים עוברים את אותן שלוש קומות. שימו לב מה שונה: מי התובע, מה צריך להוכיח, ובאיזה רף.'}</div>
+  <button class="go" id="menu">חזרה לתיקים</button> <button class="go ghost" id="again">לשחק שוב בתיק הזה</button>`;
+  knock(1);bounce();
+  $('menu').onclick=()=>{menu();scrollTo({top:0,behavior:'smooth'})};
+  $('again').onclick=()=>{start(K);scrollTo({top:0,behavior:'smooth'})};
+}
+
+$('card').addEventListener('click',e=>{
+  if(typing&&!e.target.closest('button')){typing.fin();return}
+  const qa=e.target.closest('[data-qa]');
+  if(qa){if(locked)return;locked=true;const q=qs[qi],o=q.o[+qa.dataset.qa],fb=$('fb');
+    document.querySelectorAll('[data-qa]').forEach((b,k)=>{if(q.o[k].ok)b.classList.add('good')});
+    if(o.ok){qok++;score+=5;blip(1)}else{qa.classList.add('bad');blip(0)}
+    $('score').textContent=score;
+    fb.className='fb show '+(o.ok?'yes':'no');
+    fb.innerHTML=`<b>${o.ok?'נכון.':'לא הפעם.'}</b> ${q.x}<br><button class="go" id="qn">${qi+1<qs.length?'לשאלה הבאה':'לסיכום התיק'}</button>`;
+    $('qn').onclick=()=>{qi++;if(qi<qs.length)qshow();else finish()};return}
+  const cs=e.target.closest('.case[data-c]');if(cs){start(cs.dataset.c);return}
+  const b=e.target.closest('.ch button');if(!b||locked||b.classList.contains('bad'))return;
+  const s=C[K].S[i],c=s.c[+b.dataset.k],fb=$('fb');
+  if(!c[1]){score=Math.max(0,score-10);b.classList.add('bad');blip(0);const card=$('card');card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');fb.className='fb show no';fb.textContent='לא בדיוק. '+c[2]+' (מינוס 10 מוניטין, נסו שוב)';terms();return}
+  locked=true;b.classList.add('good');blip(1);
+  (s.t||[]).forEach(t=>got.add(t));terms();
+  const T=C[K].T,nx=s.end?'לסיום התיק':s.next!==undefined?'נוסעים ל'+B[s.next]:'ממשיכים';
+  fb.className='fb show yes';
+  fb.innerHTML=`<b>${c[2]}</b><div class="more"><h3>להבין לעומק</h3>${s.x}</div>`+(s.t||[]).map(t=>`<div class="concept">נכנס למחברת: <b>${T[t][0]}</b></div>`).join('')+`<button class="go" id="nx">${nx}</button>`;
+  $('nx').onclick=()=>{if(s.end){quiz();$('card').scrollIntoView({behavior:'smooth',block:'start'});return}i++;show();$('card').scrollIntoView({behavior:'smooth',block:'start'})};
+});
+
+menu();
+}
+</script>
+</body>
+</html>
